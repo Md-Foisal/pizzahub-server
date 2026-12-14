@@ -20,7 +20,19 @@ export interface UserDoc {
   roleLocked?: boolean;
   // saved menu item ids (customer wishlist)
   favorites?: ObjectId[];
+  // vendor discount codes, kept on the vendor's own doc
+  coupons?: CouponDoc[];
   createdAt?: Date;
+}
+
+export interface CouponDoc {
+  _id: ObjectId;
+  code: string;
+  percent: number;
+  active: boolean;
+  expiresAt?: Date | null;
+  uses: number;
+  createdAt: Date;
 }
 
 export interface MenuItemDoc {
@@ -40,6 +52,8 @@ export interface MenuItemDoc {
   reviews?: ReviewDoc[];
   ratingAvg?: number;
   ratingCount?: number;
+  // "sold out today", cleared on its own once this time passes
+  soldOutUntil?: Date;
 }
 
 export interface ReviewDoc {
@@ -62,6 +76,11 @@ export interface OrderDoc {
   message: string;
   status: OrderStatus;
   statusHistory: { status: OrderStatus; at: Date }[];
+  // price snapshot at order time, plus the coupon if one was used
+  price?: number;
+  total?: number;
+  couponCode?: string | null;
+  discountPercent?: number;
   createdAt: Date;
 }
 

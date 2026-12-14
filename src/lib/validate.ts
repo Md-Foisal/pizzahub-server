@@ -25,6 +25,33 @@ export const orderSchema = z.object({
     .refine((d) => d >= today(), "Delivery date can't be in the past"),
   deliveryAddress: z.string().trim().min(5, "Address is too short").max(200),
   message: z.string().trim().max(300, "Message is too long").optional().default(""),
+  couponCode: z.string().trim().max(16, "Coupon code is too long").optional(),
+});
+
+const couponCode = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z0-9]{4,16}$/, "Code must be 4-16 letters or numbers");
+
+export const couponSchema = z.object({
+  code: couponCode,
+  percent: z.coerce.number().int("Discount must be a whole number").min(5, "Discount must be 5-50%").max(50, "Discount must be 5-50%"),
+  // yyyy-mm-dd, coupon works through the end of that day
+  expiresAt: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a valid expiry date")
+    .optional()
+    .or(z.literal("").transform(() => undefined)),
+});
+
+export const couponCheckSchema = z.object({
+  itemId: z.string().min(1, "Item is required"),
+  code: z.string().trim().min(1, "Enter a coupon code").max(16, "Coupon code is too long"),
+});
+
+export const stockSchema = z.object({
+  soldOut: z.boolean({ message: "soldOut must be true or false" }),
 });
 
 export const profileSchema = z.object({
