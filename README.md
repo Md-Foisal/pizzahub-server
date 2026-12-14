@@ -17,6 +17,10 @@ Backend for **PizzaHub**, a pizza ordering and delivery platform. Customers brow
 - Stripe Checkout subscription for Premium. Premium is turned on only from the verified webhook, not from the success redirect
 - Customers: place orders (no duplicate active order for the same item + date), cancel pending ones, order status history for the timeline
 - Admin: stats for charts, search/filter users, block/unblock, approve/reject/deactivate/delete menu items, read only transactions
+- Favorites saved on the user document, reviews embedded in menu items (still only the 4 business collections)
+- Reviews only after an accepted order, one per customer per item, vendors can reply to reviews on their own items
+- Coupons live on the vendor's user document, the server works out the discount itself and saves price / total on the order
+- Sold out today (`soldOutUntil` on the item), sales report for vendors, public restaurant list and shop pages
 - Proper status codes: 400 validation, 401 no/invalid token, 403 wrong role/blocked/not owner, 404, 409 conflicts
 
 ## Tech stack
