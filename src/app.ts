@@ -3,14 +3,17 @@ import express from "express";
 import { config } from "./lib/config.js";
 import { errorHandler, notFound } from "./middleware/errors.js";
 import adminRouter from "./routes/admin.js";
+import couponsRouter, { vendorCouponsRouter } from "./routes/coupons.js";
 import customerRouter from "./routes/customer.js";
 import favoritesRouter from "./routes/favorites.js";
 import menuRouter from "./routes/menu.js";
 import ordersRouter from "./routes/orders.js";
 import paymentsRouter, { webhookHandler } from "./routes/payments.js";
 import reviewsRouter from "./routes/reviews.js";
+import stockRouter from "./routes/stock.js";
 import usersRouter from "./routes/users.js";
 import vendorRouter from "./routes/vendor.js";
+import vendorsRouter from "./routes/vendors.js";
 
 const app = express();
 
@@ -25,7 +28,12 @@ app.get("/", (_req, res) => {
 
 app.use("/api/menu", menuRouter);
 app.use("/api/users", usersRouter);
+// these two go before the main vendor router so its routes can't catch them
+app.use("/api/vendor/coupons", vendorCouponsRouter);
+app.use("/api/vendor/stock", stockRouter);
 app.use("/api/vendor", vendorRouter);
+app.use("/api/coupons", couponsRouter);
+app.use("/api/vendors", vendorsRouter);
 app.use("/api/customer", customerRouter);
 app.use("/api/orders", ordersRouter);
 app.use("/api/favorites", favoritesRouter);
