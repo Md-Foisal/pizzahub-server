@@ -5,6 +5,7 @@ import { customerLookup, itemLookup, vendorLookup } from "../lib/shape.js";
 import { orderSchema, parse } from "../lib/validate.js";
 import { signedIn, verifyCustomer } from "../middleware/auth.js";
 import { HttpError } from "../middleware/errors.js";
+import { findCoupon, priceWithCoupon, releaseCoupon, useCoupon } from "./coupons.js";
 
 const router = Router();
 
@@ -20,6 +21,9 @@ router.post("/", ...verifyCustomer, async (req, res, next) => {
       throw new HttpError(404, "This item is not available for order");
     }
     if (item.vendorId.equals(me._id)) throw new HttpError(403, "You can't order your own item");
+    if (item.soldOutUntil && new Date(item.soldOutUntil).getTime() > Date.now()) {
+      throw new HttpError(409, "This item is sold out for today");
+    }
 
     const orders = await ordersCol();
     const dup = await orders.findOne({
@@ -30,6 +34,10 @@ router.post("/", ...verifyCustomer, async (req, res, next) => {
     });
     if (dup) throw new HttpError(409, "You already have an active order for this item on that date");
 
+    // the discount is always worked out here, never taken from the body
+    const coupon = data.couponCode ? await findCoupon(item.vendorId, data.couponCode) : null;
+    const { total } = priceWithCoupon(item.price, coupon?.percent ?? 0);
+
     const now = new Date();
     const doc = {
       itemId,
@@ -38,11 +46,16 @@ router.post("/", ...verifyCustomer, async (req, res, next) => {
       deliveryDate: data.deliveryDate,
       deliveryAddress: data.deliveryAddress,
       message: data.message ?? "",
+      price: item.price,
+      total,
+      couponCode: coupon?.code ?? null,
+      discountPercent: coupon?.percent ?? 0,
       status: "pending" as const,
       statusHistory: [{ status: "pending" as const, at: now }],
       createdAt: now,
     };
     const { insertedId } = await orders.insertOne(doc);
+    if (coupon) await useCoupon(item.vendorId, coupon._id);
     res.status(201).json({ order: { ...doc, _id: insertedId } });
   } catch (err) {
     next(err);
@@ -99,6 +112,7 @@ router.patch("/:id/cancel", ...verifyCustomer, async (req, res, next) => {
       { returnDocument: "after" },
     );
     if (!updated) throw new HttpError(409, "Order was already updated");
+    if (updated.couponCode) await releaseCoupon(updated.vendorId, updated.couponCode);
     res.json({ order: updated });
   } catch (err) {
     next(err);
