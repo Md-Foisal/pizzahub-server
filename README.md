@@ -1,0 +1,86 @@
+# PizzaHub API
+
+Backend for **PizzaHub**, a pizza ordering and delivery platform. Customers browse menus from local pizza shops and place orders, vendors (restaurants) publish menu items and handle orders, and an admin reviews items, manages users and watches the subscription payments.
+
+- Live site: https://pizzahub-dhaka.vercel.app
+- Live API: https://pizzahub-dhaka-api.vercel.app
+- Client repo: https://github.com/Md-Foisal/pizzahub-client
+- Server repo: https://github.com/Md-Foisal/pizzahub-server
+
+## Features
+
+- Public menu API with search, category / location filter, price sort and pagination
+- JWT check on every private route (tokens are signed by Better Auth on the Next.js app, we verify them with its JWKS)
+- Role based access for admin, vendor and customer. Role and blocked status are always read from the database, never from the request
+- Vendors: create, edit, delete menu items, turn items on/off, accept or reject orders
+- Free plan limit (3 active items), Premium is unlimited and gets featured on the home page
+- Stripe Checkout subscription for Premium. Premium is turned on only from the verified webhook, not from the success redirect
+- Customers: place orders (no duplicate active order for the same item + date), cancel pending ones, order status history for the timeline
+- Admin: stats for charts, search/filter users, block/unblock, approve/reject/deactivate/delete menu items, read only transactions
+- Proper status codes: 400 validation, 401 no/invalid token, 403 wrong role/blocked/not owner, 404, 409 conflicts
+
+## Tech stack
+
+Node.js, Express 5, TypeScript, MongoDB (native driver), Stripe, Vercel
+
+npm packages: `express`, `cors`, `dotenv`, `mongodb`, `jose`, `zod`, `stripe` and dev: `typescript`, `tsx`, `@types/*`
+
+## Collections
+
+| collection | what's in it |
+| --- | --- |
+| `user` (Better Auth) | name, email, image, role, isBlocked, businessName, subscriptionPlan, subscriptionExpiresAt |
+| `menuItems` | vendorId, itemName, category, description, price, location, images, status, createdAt |
+| `orders` | itemId, vendorId, customerId, deliveryDate, deliveryAddress, message, status, statusHistory, createdAt |
+| `transactions` | vendorId, plan, amount, currency, stripeSessionId, stripeSubscriptionId, status, createdAt |
+
+## Run locally
+
+```bash
+git clone https://github.com/Md-Foisal/pizzahub-server.git
+cd pizzahub-server
+npm install
+cp .env.example .env   # then fill the values
+npm run dev            # http://localhost:5000
+```
+
+The client app has to run too (http://localhost:3000), because the JWT keys come from it.
+
+To make someone admin: sign up normally, then `npm run make-admin -- their@email.com`.
+Sample menu data: `IMGBB_API_KEY=xxx npm run seed -- vendor@email.com`.
+
+Stripe webhook locally: `stripe listen --forward-to localhost:5000/api/payments/webhook` and put the `whsec_...` it prints in `.env`.
+
+## Environment variables
+
+```
+PORT
+MONGODB_URI
+DB_NAME
+CLIENT_URL
+STRIPE_SECRET_KEY
+STRIPE_WEBHOOK_SECRET
+PREMIUM_PRICE_CENTS
+```
+
+## How the challenge parts work
+
+**Search and sorting.** `GET /api/menu` takes query params:
+
+- `search` - matched case-insensitive against item name, description, category and location (special characters are escaped first so the regex can't break)
+- `category`, `location` - exact filters
+- `sort` - `newest`, `price_asc` or `price_desc`
+- `minPrice`, `maxPrice`, `page`, `limit`
+
+Example: `/api/menu?search=chicken&category=Meat%20Lovers&sort=price_asc&page=1`
+
+Everything runs in one aggregation with `$facet`, so the list and the total count come back together.
+
+**JWT middleware flow.**
+
+1. The client asks its own Better Auth route `/api/auth/token` for a short lived JWT (1 hour) and sends it as `Authorization: Bearer <token>`.
+2. `verifyToken` checks the signature, issuer and audience against the client's JWKS (`/api/auth/jwks`). Missing, invalid or expired token = 401.
+3. It loads the user from the `user` collection by the token's id and puts it on `req.user`. Role, blocked status and premium all come from here.
+4. `notBlocked` returns 403 for blocked accounts.
+5. `requireRole("admin" | "vendor" | "customer")` returns 403 for the wrong role. They're combined as `verifyAdmin`, `verifyVendor`, `verifyCustomer`.
+6. Inside the routes we still check ownership (vendor can only touch their own items and orders, customer only their own orders) before any update or delete.
