@@ -17,11 +17,21 @@ Backend for **PizzaHub**, a pizza ordering and delivery platform. Customers brow
 - Stripe Checkout subscription for Premium. Premium is turned on only from the verified webhook, not from the success redirect
 - Customers: place orders (no duplicate active order for the same item + date), cancel pending ones, order status history for the timeline
 - Admin: stats for charts, search/filter users, block/unblock, approve/reject/deactivate/delete menu items, read only transactions
-- Favorites saved on the user document, reviews embedded in menu items (still only the 4 business collections)
-- Reviews only after an accepted order, one per customer per item, vendors can reply to reviews on their own items
-- Coupons live on the vendor's user document, the server works out the discount itself and saves price / total on the order
-- Sold out today (`soldOutUntil` on the item), sales report for vendors, public restaurant list and shop pages
 - Proper status codes: 400 validation, 401 no/invalid token, 403 wrong role/blocked/not owner, 404, 409 conflicts
+
+## Extra features (beyond the assignment)
+
+Added to make it more useful for real shop owners and their customers. All of them still use only the 4 business collections, nothing new was created.
+
+| Feature | Endpoints | Notes |
+|---|---|---|
+| Favorites | `GET /api/favorites`, `POST` / `DELETE /api/favorites/:itemId` | customer only, saved as `favorites` on the user doc |
+| Reviews and ratings | `GET /api/reviews/:itemId`, `GET /api/reviews/:itemId/eligibility`, `POST /api/reviews/:itemId` | only after an accepted order, one per customer per item, avg rating kept on the item |
+| Review replies | `PATCH` / `DELETE /api/reviews/:itemId/:reviewId/reply`, `GET /api/vendor/reviews` | vendor can only reply on their own items (403 otherwise) |
+| Sales report | `GET /api/vendor/report?days=7\|30\|90` | revenue counts accepted orders only |
+| Coupons | `/api/vendor/coupons` (CRUD), `POST /api/coupons/check` | stored on the vendor's user doc, discount is worked out on the server again when the order is saved, a cancelled order gives the use back |
+| Sold out today | `PATCH /api/vendor/stock/:itemId` | sets `soldOutUntil` to the end of the day, ordering it gives 409 |
+| Restaurants | `GET /api/vendors`, `GET /api/vendors/:id` | public, no emails or private fields |
 
 ## Tech stack
 
