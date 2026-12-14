@@ -83,6 +83,138 @@ router.get("/stats", async (req, res, next) => {
   }
 });
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+// sales report for the last 7 / 30 / 90 days, dates are grouped in UTC
+router.get("/report", async (req, res, next) => {
+  try {
+    const me = req.user!;
+    const asked = Number(req.query.days);
+    const days = [7, 30, 90].includes(asked) ? asked : 30;
+
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    const since = new Date(today.getTime() - (days - 1) * DAY_MS);
+
+    // order value: a stored total wins (coupons), then amount / price, else the item price times quantity
+    const rows = await (await ordersCol())
+      .aggregate<{ status: string; itemId: ObjectId; createdAt: Date; value: number; itemName?: string; image?: string }>([
+        { $match: { vendorId: me._id, createdAt: { $gte: since } } },
+        ...itemLookup,
+        {
+          $project: {
+            status: 1,
+            itemId: 1,
+            createdAt: 1,
+            itemName: "$item.itemName",
+            image: { $arrayElemAt: ["$item.images", 0] },
+            value: {
+              $ifNull: [
+                "$total",
+                {
+                  $ifNull: [
+                    "$amount",
+                    { $multiply: [{ $ifNull: ["$price", { $ifNull: ["$item.price", 0] }] }, { $ifNull: ["$quantity", 1] }] },
+                  ],
+                },
+              ],
+            },
+          },
+        },
+      ])
+      .toArray();
+
+    const count = (s: string) => rows.filter((r) => r.status === s).length;
+    const accepted = rows.filter((r) => r.status === "accepted");
+    const revenue = accepted.reduce((s, r) => s + (Number(r.value) || 0), 0);
+    const decided = accepted.length + count("rejected");
+    const round = (n: number) => Math.round(n * 100) / 100;
+
+    const byDay = Array.from({ length: days }, (_, i) => ({
+      date: new Date(since.getTime() + i * DAY_MS).toISOString().slice(0, 10),
+      orders: 0,
+      revenue: 0,
+    }));
+    const dayIndex = new Map(byDay.map((d, i) => [d.date, i]));
+    const weekday = WEEKDAYS.map((day) => ({ day, orders: 0 }));
+    const items = new Map<string, { itemId: string; itemName: string; image: string | null; orders: number; revenue: number }>();
+
+    for (const r of rows) {
+      const created = new Date(r.createdAt);
+      const i = dayIndex.get(created.toISOString().slice(0, 10));
+      const isAccepted = r.status === "accepted";
+      if (i !== undefined) {
+        byDay[i].orders += 1;
+        if (isAccepted) byDay[i].revenue += Number(r.value) || 0;
+      }
+      // getUTCDay is 0 for Sunday, shift so Monday comes first
+      weekday[(created.getUTCDay() + 6) % 7].orders += 1;
+
+      const key = String(r.itemId);
+      const it = items.get(key) ?? { itemId: key, itemName: r.itemName ?? "Deleted item", image: r.image ?? null, orders: 0, revenue: 0 };
+      it.orders += 1;
+      if (isAccepted) it.revenue += Number(r.value) || 0;
+      items.set(key, it);
+    }
+
+    const topItems = [...items.values()]
+      .sort((a, b) => b.revenue - a.revenue || b.orders - a.orders)
+      .slice(0, 5)
+      .map((it) => ({ ...it, revenue: round(it.revenue) }));
+
+    res.json({
+      days,
+      totals: {
+        orders: rows.length,
+        accepted: accepted.length,
+        rejected: count("rejected"),
+        cancelled: count("cancelled"),
+        pending: count("pending"),
+        revenue: round(revenue),
+        avgOrderValue: accepted.length ? round(revenue / accepted.length) : 0,
+        // share of decided orders the shop accepted, in percent
+        acceptanceRate: decided ? Math.round((accepted.length / decided) * 100) : null,
+      },
+      byDay: byDay.map((d) => ({ ...d, revenue: round(d.revenue) })),
+      topItems,
+      byWeekday: weekday,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// every review on this vendor's items, newest first, customer ids stay hidden
+router.get("/reviews", async (req, res, next) => {
+  try {
+    const reviews = await (await itemsCol())
+      .aggregate([
+        { $match: { vendorId: req.user!._id, "reviews.0": { $exists: true } } },
+        { $unwind: "$reviews" },
+        { $sort: { "reviews.createdAt": -1 } },
+        {
+          $project: {
+            _id: "$reviews._id",
+            itemId: "$_id",
+            itemName: 1,
+            image: { $arrayElemAt: ["$images", 0] },
+            name: "$reviews.name",
+            customerImage: { $ifNull: ["$reviews.image", null] },
+            rating: "$reviews.rating",
+            comment: "$reviews.comment",
+            reply: { $ifNull: ["$reviews.reply", null] },
+            createdAt: "$reviews.createdAt",
+          },
+        },
+      ])
+      .toArray();
+    res.json({ reviews });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.get("/items", async (req, res, next) => {
   try {
     const items = await (await itemsCol()).find({ vendorId: req.user!._id }).sort({ createdAt: -1 }).toArray();
