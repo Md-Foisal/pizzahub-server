@@ -33,6 +33,11 @@ export const profileSchema = z.object({
   businessName: z.string().trim().max(80).optional(),
 });
 
+export const reviewSchema = z.object({
+  rating: z.coerce.number().int("Rating must be a whole number").min(1, "Pick a rating from 1 to 5").max(5, "Pick a rating from 1 to 5"),
+  comment: z.string().trim().min(3, "Comment needs at least 3 characters").max(500, "Comment can be 500 characters max"),
+});
+
 // parse or throw a 400 with the first readable message
 export function parse<T>(schema: z.ZodType<T>, data: unknown): T {
   const result = schema.safeParse(data);

@@ -4,9 +4,11 @@ import { config } from "./lib/config.js";
 import { errorHandler, notFound } from "./middleware/errors.js";
 import adminRouter from "./routes/admin.js";
 import customerRouter from "./routes/customer.js";
+import favoritesRouter from "./routes/favorites.js";
 import menuRouter from "./routes/menu.js";
 import ordersRouter from "./routes/orders.js";
 import paymentsRouter, { webhookHandler } from "./routes/payments.js";
+import reviewsRouter from "./routes/reviews.js";
 import usersRouter from "./routes/users.js";
 import vendorRouter from "./routes/vendor.js";
 
@@ -26,8 +28,10 @@ app.use("/api/users", usersRouter);
 app.use("/api/vendor", vendorRouter);
 app.use("/api/customer", customerRouter);
 app.use("/api/orders", ordersRouter);
+app.use("/api/favorites", favoritesRouter);
 app.use("/api/payments", paymentsRouter);
 app.use("/api/admin", adminRouter);
+app.use("/api/reviews", reviewsRouter);
 
 app.use(notFound);
 app.use(errorHandler);

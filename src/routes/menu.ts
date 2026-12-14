@@ -9,7 +9,13 @@ import { HttpError } from "../middleware/errors.js";
 const router = Router();
 
 // hide items whose vendor got blocked
-const vendorOk: Document[] = [...vendorLookup, { $match: { "vendor.isBlocked": { $ne: true } } }];
+// reviews have their own endpoint, so list and details only carry avg + count
+const vendorOk: Document[] = [
+  { $project: { reviews: 0 } },
+  { $addFields: { ratingAvg: { $ifNull: ["$ratingAvg", 0] }, ratingCount: { $ifNull: ["$ratingCount", 0] } } },
+  ...vendorLookup,
+  { $match: { "vendor.isBlocked": { $ne: true } } },
+];
 
 const SORTS: Record<string, Document> = {
   newest: { createdAt: -1 },
