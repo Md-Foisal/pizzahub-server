@@ -1,0 +1,35 @@
+import cors from "cors";
+import express from "express";
+import { config } from "./lib/config.js";
+import { errorHandler, notFound } from "./middleware/errors.js";
+import adminRouter from "./routes/admin.js";
+import customerRouter from "./routes/customer.js";
+import menuRouter from "./routes/menu.js";
+import ordersRouter from "./routes/orders.js";
+import paymentsRouter, { webhookHandler } from "./routes/payments.js";
+import usersRouter from "./routes/users.js";
+import vendorRouter from "./routes/vendor.js";
+
+const app = express();
+
+app.use(cors({ origin: [config.clientUrl, "http://localhost:3000"], credentials: true }));
+// stripe needs the raw body to check the signature, so this goes before express.json
+app.post("/api/payments/webhook", express.raw({ type: "application/json" }), webhookHandler);
+app.use(express.json({ limit: "1mb" }));
+
+app.get("/", (_req, res) => {
+  res.json({ name: "PizzaHub API", status: "running" });
+});
+
+app.use("/api/menu", menuRouter);
+app.use("/api/users", usersRouter);
+app.use("/api/vendor", vendorRouter);
+app.use("/api/customer", customerRouter);
+app.use("/api/orders", ordersRouter);
+app.use("/api/payments", paymentsRouter);
+app.use("/api/admin", adminRouter);
+
+app.use(notFound);
+app.use(errorHandler);
+
+export default app;
