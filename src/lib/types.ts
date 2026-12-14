@@ -18,6 +18,8 @@ export interface UserDoc {
   stripeCustomerId?: string | null;
   stripeSubscriptionId?: string | null;
   roleLocked?: boolean;
+  // saved menu item ids (customer wishlist)
+  favorites?: ObjectId[];
   createdAt?: Date;
 }
 
@@ -34,6 +36,20 @@ export interface MenuItemDoc {
   wasApproved?: boolean;
   createdAt: Date;
   updatedAt?: Date;
+  // reviews live inside the item, avg and count are kept in sync on every new review
+  reviews?: ReviewDoc[];
+  ratingAvg?: number;
+  ratingCount?: number;
+}
+
+export interface ReviewDoc {
+  _id: ObjectId;
+  customerId: ObjectId;
+  name: string;
+  image?: string | null;
+  rating: number;
+  comment: string;
+  createdAt: Date;
 }
 
 export interface OrderDoc {
