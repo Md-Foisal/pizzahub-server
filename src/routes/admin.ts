@@ -1,11 +1,12 @@
 import { Router } from "express";
 import type { Document } from "mongodb";
 import { z } from "zod";
+import { FREE_ITEM_LIMIT } from "../lib/config.js";
 import { itemsCol, ordersCol, txCol, usersCol } from "../lib/db.js";
 import { escapeRegex, toId } from "../lib/ids.js";
 import { publicUser, vendorLookup } from "../lib/shape.js";
 import { parse } from "../lib/validate.js";
-import { verifyAdmin } from "../middleware/auth.js";
+import { isPremium, verifyAdmin } from "../middleware/auth.js";
 import { HttpError } from "../middleware/errors.js";
 
 const router = Router();
@@ -147,6 +148,23 @@ router.patch("/items/:id/status", async (req, res, next) => {
   try {
     const _id = toId(req.params.id, "menu item id");
     const { status } = parse(z.object({ status: z.enum(["approved", "rejected", "inactive"]) }), req.body);
+
+    // approving an item that was off still has to respect the free plan limit
+    if (status === "approved") {
+      const current = await (await itemsCol()).findOne({ _id });
+      if (current && current.status !== "approved" && current.status !== "pending") {
+        const vendor = await (await usersCol()).findOne({ _id: current.vendorId });
+        if (vendor && !isPremium(vendor as never)) {
+          const active = await (await itemsCol()).countDocuments({
+            vendorId: current.vendorId,
+            status: { $in: ["pending", "approved"] },
+          });
+          if (active >= FREE_ITEM_LIMIT) {
+            throw new HttpError(403, "This vendor is on the free plan and already has 3 active items", "LIMIT");
+          }
+        }
+      }
+    }
 
     const set: Document = { status, updatedAt: new Date() };
     if (status === "approved") set.wasApproved = true;
