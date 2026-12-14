@@ -12,7 +12,14 @@ const router = Router();
 // reviews have their own endpoint, so list and details only carry avg + count
 const vendorOk: Document[] = [
   { $project: { reviews: 0 } },
-  { $addFields: { ratingAvg: { $ifNull: ["$ratingAvg", 0] }, ratingCount: { $ifNull: ["$ratingCount", 0] } } },
+  {
+    $addFields: {
+      ratingAvg: { $ifNull: ["$ratingAvg", 0] },
+      ratingCount: { $ifNull: ["$ratingCount", 0] },
+      // sold out flag turns itself off once the day is over
+      soldOut: { $gt: [{ $ifNull: ["$soldOutUntil", null] }, "$$NOW"] },
+    },
+  },
   ...vendorLookup,
   { $match: { "vendor.isBlocked": { $ne: true } } },
 ];
