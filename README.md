@@ -7,6 +7,28 @@ Backend for **PizzaHub**, a pizza ordering and delivery platform. Customers brow
 - Client repo: https://github.com/Md-Foisal/pizzahub-client
 - Server repo: https://github.com/Md-Foisal/pizzahub-server
 
+## How it fits together
+
+```mermaid
+flowchart LR
+  client["Next.js client<br/>(signs the JWT)"]
+  stripe[Stripe]
+  db[(MongoDB)]
+
+  subgraph here["this repo"]
+    headers[helmet + cors] --> limit[rate limit] --> auth["JWT check,<br/>user from db"] --> role[role check] --> routes[routes]
+    hook["webhook<br/>signature check"]
+  end
+
+  client -- "Bearer token" --> headers
+  auth -. "public keys" .-> client
+  routes --> db
+  routes -- "checkout" --> stripe
+  stripe -- "raw body" --> hook --> db
+```
+
+Public routes (menu, shops, reviews) skip the JWT and role steps.
+
 ## Features
 
 - Public menu API with search, category / location filter, price sort and pagination
@@ -17,7 +39,8 @@ Backend for **PizzaHub**, a pizza ordering and delivery platform. Customers brow
 - Stripe Checkout subscription for Premium. Premium is turned on only from the verified webhook, not from the success redirect
 - Customers: place orders (no duplicate active order for the same item + date), cancel pending ones, order status history for the timeline
 - Admin: stats for charts, search/filter users, block/unblock, approve/reject/deactivate/delete menu items, read only transactions
-- Proper status codes: 400 validation, 401 no/invalid token, 403 wrong role/blocked/not owner, 404, 409 conflicts
+- Security headers with `helmet`, and rate limits per IP (details below)
+- Proper status codes: 400 validation, 401 no/invalid token, 403 wrong role/blocked/not owner, 404, 409 conflicts, 429 too many requests
 
 ## Extra features (beyond the assignment)
 
@@ -37,7 +60,7 @@ Added to make it more useful for real shop owners and their customers. All of th
 
 Node.js, Express 5, TypeScript, MongoDB (native driver), Stripe, Vercel
 
-npm packages: `express`, `cors`, `dotenv`, `mongodb`, `jose`, `zod`, `stripe` and dev: `typescript`, `tsx`, `@types/*`
+npm packages: `express`, `cors`, `dotenv`, `mongodb`, `jose`, `zod`, `stripe`, `helmet`, `express-rate-limit` and dev: `typescript`, `tsx`, `mongodb-memory-server-core`, `@types/*`
 
 ## Collections
 
@@ -64,6 +87,24 @@ To make someone admin: sign up normally, then `npm run make-admin -- their@email
 Sample menu data: `IMGBB_API_KEY=xxx npm run seed -- vendor@email.com`.
 
 Stripe webhook locally: `stripe listen --forward-to localhost:5000/api/payments/webhook` and put the `whsec_...` it prints in `.env`.
+
+## Tests
+
+```bash
+npm run typecheck
+npm test
+```
+
+The tests start the real app against an in-memory MongoDB and sign their own tokens, so they need no `.env` and can't touch a real database. The first run downloads MongoDB, after that it takes a few seconds. They cover:
+
+- orders: no duplicates, cancel once, accept once (also when two clicks race each other)
+- coupons: the server works out the discount, cancelling gives the use back
+- access: 401 for missing, expired and foreign tokens, 403 for the wrong role, blocked users and other people's items
+- the 3 item limit on the free plan
+- reviews only after an accepted order
+- security headers, CORS, rate limits and the Stripe webhook
+
+GitHub Actions runs the typecheck, build and tests on every push.
 
 ## Environment variables
 
@@ -98,3 +139,13 @@ Everything runs in one aggregation with `$facet`, so the list and the total coun
 4. `notBlocked` returns 403 for blocked accounts.
 5. `requireRole("admin" | "vendor" | "customer")` returns 403 for the wrong role. They're combined as `verifyAdmin`, `verifyVendor`, `verifyCustomer`.
 6. Inside the routes we still check ownership (vendor can only touch their own items and orders, customer only their own orders) before any update or delete.
+
+**Rate limits.** Counted per IP:
+
+| what | limit |
+|---|---|
+| everything under `/api` | 300 a minute |
+| anything that changes data | 100 a minute |
+| starting a Stripe checkout | 10 in 10 minutes |
+
+Going over gives a 429 with a `Retry-After` header. The Stripe webhook is never limited, it's already protected by its signature. The counters live in memory and Vercel can run more than one instance, each with its own count, so the real limit can be a bit higher than the table says. It's there to slow down scripts and coupon guessing, a strict limit would need a shared store like Redis.
