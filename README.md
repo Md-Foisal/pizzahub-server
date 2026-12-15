@@ -16,7 +16,7 @@ flowchart LR
   db[(MongoDB)]
 
   subgraph here["this repo"]
-    headers[helmet + cors] --> limit[rate limit] --> auth["JWT check,<br/>user from db"] --> role[role check] --> routes[routes]
+    headers["security headers<br/>+ cors"] --> limit[rate limit] --> auth["JWT check,<br/>user from db"] --> role[role check] --> routes[routes]
     hook["webhook<br/>signature check"]
   end
 
@@ -39,7 +39,7 @@ Public routes (menu, shops, reviews) skip the JWT and role steps.
 - Stripe Checkout subscription for Premium. Premium is turned on only from the verified webhook, not from the success redirect
 - Customers: place orders (no duplicate active order for the same item + date), cancel pending ones, order status history for the timeline
 - Admin: stats for charts, search/filter users, block/unblock, approve/reject/deactivate/delete menu items, read only transactions
-- Security headers with `helmet`, and rate limits per IP (details below)
+- Security headers, and rate limits per IP (details below)
 - Proper status codes: 400 validation, 401 no/invalid token, 403 wrong role/blocked/not owner, 404, 409 conflicts, 429 too many requests
 
 ## Extra features (beyond the assignment)
@@ -60,7 +60,7 @@ Added to make it more useful for real shop owners and their customers. All of th
 
 Node.js, Express 5, TypeScript, MongoDB (native driver), Stripe, Vercel
 
-npm packages: `express`, `cors`, `dotenv`, `mongodb`, `jose`, `zod`, `stripe`, `helmet`, `express-rate-limit` and dev: `typescript`, `tsx`, `mongodb-memory-server-core`, `@types/*`
+npm packages: `express`, `cors`, `dotenv`, `mongodb`, `jose`, `zod`, `stripe`, `express-rate-limit` and dev: `typescript`, `tsx`, `mongodb-memory-server-core`, `@types/*`
 
 ## Collections
 

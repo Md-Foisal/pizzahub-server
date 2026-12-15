@@ -1,8 +1,8 @@
 import cors from "cors";
 import express from "express";
-import helmet from "helmet";
 import { config } from "./lib/config.js";
 import { errorHandler, notFound } from "./middleware/errors.js";
+import { securityHeaders } from "./middleware/headers.js";
 import { apiLimit, checkoutLimit, writeLimit } from "./middleware/limits.js";
 import adminRouter from "./routes/admin.js";
 import couponsRouter, { vendorCouponsRouter } from "./routes/coupons.js";
@@ -22,14 +22,8 @@ const app = express();
 // vercel sits in front, so the real visitor ip is in x-forwarded-for
 app.set("trust proxy", 1);
 
-app.use(
-  helmet({
-    // we only send json, so nothing should load or frame these responses
-    contentSecurityPolicy: { useDefaults: false, directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
-    // the site is on another domain and has to be able to read the api
-    crossOriginResourcePolicy: { policy: "cross-origin" },
-  }),
-);
+app.disable("x-powered-by");
+app.use(securityHeaders);
 app.use(cors({ origin: [config.clientUrl, "http://localhost:3000"], credentials: true }));
 // stripe needs the raw body to check the signature, so this goes before express.json
 app.post("/api/payments/webhook", express.raw({ type: "application/json" }), webhookHandler);
