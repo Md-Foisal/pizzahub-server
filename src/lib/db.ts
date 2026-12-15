@@ -31,6 +31,13 @@ export async function getDb(): Promise<Db> {
   return db;
 }
 
+// only the tests need this, so node can exit when they're done
+export async function closeDb() {
+  await (await clientPromise)?.close();
+  clientPromise = null;
+  indexesReady = false;
+}
+
 export const usersCol = async (): Promise<Collection<UserDoc>> => (await getDb()).collection<UserDoc>("user");
 export const itemsCol = async (): Promise<Collection<MenuItemDoc>> => (await getDb()).collection<MenuItemDoc>("menuItems");
 export const ordersCol = async (): Promise<Collection<OrderDoc>> => (await getDb()).collection<OrderDoc>("orders");
