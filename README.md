@@ -3,6 +3,7 @@
 Backend for **PizzaHub**, a pizza ordering and delivery platform. Customers browse menus from local pizza shops and place orders, vendors (restaurants) publish menu items and handle orders, and an admin reviews items, manages users and watches the subscription payments.
 
 - Live site: https://pizzahub-dhaka.vercel.app
+- Demo video: https://youtu.be/xIaD8_WPDvQ
 - Live API: https://pizzahub-dhaka-api.vercel.app
 - Client repo: https://github.com/Md-Foisal/pizzahub-client
 - Server repo: https://github.com/Md-Foisal/pizzahub-server
