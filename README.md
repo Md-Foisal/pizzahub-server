@@ -62,13 +62,13 @@ Added to make it more useful for real shop owners and their customers. All of th
 
 Node.js, Express 5, TypeScript, MongoDB (native driver), Stripe, Vercel
 
-npm packages: `express`, `cors`, `dotenv`, `mongodb`, `jose`, `zod`, `stripe`, `express-rate-limit` and dev: `typescript`, `tsx`, `mongodb-memory-server-core`, `@types/*`
+npm packages: `express`, `cors`, `dotenv`, `mongodb`, `jose`, `zod`, `stripe`, `nodemailer`, `express-rate-limit` and dev: `typescript`, `tsx`, `mongodb-memory-server-core`, `@types/*`
 
 ## Collections
 
 | collection | what's in it |
 | --- | --- |
-| `user` (Better Auth) | name, email, image, role, isBlocked, businessName, subscriptionPlan, subscriptionExpiresAt |
+| `user` (Better Auth) | name, email, image, role, isBlocked, businessName, subscriptionPlan, subscriptionExpiresAt, and for the extras: favorites, coupons, cover, address, about |
 | `menuItems` | vendorId, itemName, category, description, price, location, images, status, createdAt |
 | `orders` | itemId, vendorId, customerId, deliveryDate, deliveryAddress, message, paymentMethod, status, statusHistory, createdAt |
 | `transactions` | vendorId, plan, amount, currency, stripeSessionId, stripeSubscriptionId, status, createdAt |
