@@ -13,6 +13,12 @@ export interface UserDoc {
   role?: Role;
   isBlocked?: boolean;
   businessName?: string | null;
+  // tablecloth name or photo url on top of the profile
+  cover?: string | null;
+  // customers only, filled in on the order form
+  address?: string;
+  // vendors only, shown on their shop page
+  about?: string;
   subscriptionPlan?: "free" | "premium";
   subscriptionExpiresAt?: Date | null;
   stripeCustomerId?: string | null;

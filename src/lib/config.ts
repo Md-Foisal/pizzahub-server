@@ -35,3 +35,6 @@ export const CATEGORIES = [
   "Sides & Appetizers",
   "Beverages & Desserts",
 ] as const;
+
+// the tablecloths a profile can have, the client draws them
+export const CLOTHS = ["tomato", "basil", "lemon", "kraft", "slate"] as const;

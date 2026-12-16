@@ -16,12 +16,16 @@ router.get("/me", verifyToken, (req, res) => {
 router.patch("/me", verifyToken, async (req, res, next) => {
   try {
     if (req.user!.isBlocked) throw new HttpError(403, "Your account is blocked", "BLOCKED");
-    // only these 3 fields, so nobody can sneak in role or plan
+    // only these fields, so nobody can sneak in role or plan
     const data = parse(profileSchema, req.body);
     const set: Record<string, unknown> = { updatedAt: new Date() };
     if (data.name !== undefined) set.name = data.name;
     if (data.image !== undefined) set.image = data.image || null;
     if (data.businessName !== undefined && req.user!.role === "vendor") set.businessName = data.businessName;
+
+    if (data.cover !== undefined) set.cover = data.cover;
+    if (data.address !== undefined && req.user!.role === "customer") set.address = data.address;
+    if (data.about !== undefined && req.user!.role === "vendor") set.about = data.about;
 
     const updated = await (await usersCol()).findOneAndUpdate(
       { _id: req.user!._id },

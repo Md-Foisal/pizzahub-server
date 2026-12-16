@@ -50,7 +50,7 @@ function shopCard(user: UserDoc, s: Stats) {
   };
 }
 
-const publicFields = { name: 1, businessName: 1, image: 1, subscriptionPlan: 1, subscriptionExpiresAt: 1, createdAt: 1 };
+const publicFields = { name: 1, businessName: 1, cover: 1, about: 1, image: 1, subscriptionPlan: 1, subscriptionExpiresAt: 1, createdAt: 1 };
 
 // GET /api/vendors -> every open shop with at least one approved item
 router.get("/", async (_req, res, next) => {
@@ -98,7 +98,7 @@ router.get("/:id", async (req, res, next) => {
       .toArray();
 
     const empty: Stats = { itemCount: 0, locations: [], categories: [], ratingSum: 0, ratingCount: 0 };
-    const vendor = { ...shopCard(user, (await statsFor([_id])).get(raw.toLowerCase()) ?? empty), joinedAt: user.createdAt ?? null };
+    const vendor = { ...shopCard(user, (await statsFor([_id])).get(raw.toLowerCase()) ?? empty), joinedAt: user.createdAt ?? null, cover: user.cover ?? null, about: user.about ?? "" };
 
     // menu cards read item.vendor, so attach the small public version
     const now = Date.now();

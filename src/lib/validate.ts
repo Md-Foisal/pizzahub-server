@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { HttpError } from "../middleware/errors.js";
-import { CATEGORIES } from "./config.js";
+import { CATEGORIES, CLOTHS } from "./config.js";
 
 const url = z.string().trim().url("Image must be a valid url");
 
@@ -59,6 +59,12 @@ export const profileSchema = z.object({
   name: z.string().trim().min(2, "Name is too short").max(60).optional(),
   image: z.union([url, z.literal(""), z.null()]).optional(),
   businessName: z.string().trim().max(80).optional(),
+  // one of our tablecloths, or a photo uploaded through the site
+  cover: z
+    .union([z.enum(CLOTHS), z.string().regex(/^https:\/\/i\.ibb\.co\/\S+$/), z.null()], { message: "Pick a cover from the list or upload a photo" })
+    .optional(),
+  address: z.string().trim().max(200, "Address is too long").optional(),
+  about: z.string().trim().max(160, "Keep it under 160 characters").optional(),
 });
 
 export const reviewSchema = z.object({
