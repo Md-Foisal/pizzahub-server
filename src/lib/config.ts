@@ -14,6 +14,14 @@ export const config = {
   stripeKey: process.env.STRIPE_SECRET_KEY || "",
   stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET || "",
   premiumPriceCents: Number(process.env.PREMIUM_PRICE_CENTS) || 1900,
+  // for the order emails, gmail works with an app password
+  smtp: {
+    host: process.env.SMTP_HOST || "smtp.gmail.com",
+    port: Number(process.env.SMTP_PORT) || 465,
+    user: process.env.SMTP_USER || "",
+    // google shows the app password with spaces in it
+    pass: (process.env.SMTP_PASS || "").replace(/\s/g, ""),
+  },
 };
 
 // free vendors can keep this many items live (pending + approved)

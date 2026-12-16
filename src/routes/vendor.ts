@@ -4,6 +4,7 @@ import { z } from "zod";
 import { FREE_ITEM_LIMIT } from "../lib/config.js";
 import { itemsCol, ordersCol, txCol } from "../lib/db.js";
 import { toId } from "../lib/ids.js";
+import { notifyCustomer } from "../lib/mail.js";
 import { customerLookup, itemLookup } from "../lib/shape.js";
 import type { AuthUser } from "../lib/types.js";
 import { itemSchema, itemUpdateSchema, parse } from "../lib/validate.js";
@@ -335,6 +336,7 @@ router.patch("/orders/:id", async (req, res, next) => {
       { returnDocument: "after" },
     );
     if (!updated) throw new HttpError(409, "Order was already updated");
+    notifyCustomer(updated);
     res.json({ order: updated });
   } catch (err) {
     next(err);

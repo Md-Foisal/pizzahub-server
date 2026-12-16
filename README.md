@@ -53,6 +53,7 @@ Added to make it more useful for real shop owners and their customers. All of th
 | Review replies | `PATCH` / `DELETE /api/reviews/:itemId/:reviewId/reply`, `GET /api/vendor/reviews` | vendor can only reply on their own items (403 otherwise) |
 | Sales report | `GET /api/vendor/report?days=7\|30\|90` | revenue counts accepted orders only |
 | Coupons | `/api/vendor/coupons` (CRUD), `POST /api/coupons/check` | stored on the vendor's user doc, discount is worked out on the server again when the order is saved, a cancelled order gives the use back |
+| Order emails | `PATCH /api/vendor/orders/:id` | the customer gets an email when the shop accepts or rejects. Sent over SMTP (`nodemailer`), needs `SMTP_USER` and `SMTP_PASS`. A failed email never breaks the order |
 | Sold out today | `PATCH /api/vendor/stock/:itemId` | sets `soldOutUntil` to the end of the day, ordering it gives 409 |
 | Restaurants | `GET /api/vendors`, `GET /api/vendors/:id` | public, no emails or private fields |
 
@@ -102,6 +103,7 @@ The tests start the real app against an in-memory MongoDB and sign their own tok
 - access: 401 for missing, expired and foreign tokens, 403 for the wrong role, blocked users and other people's items
 - the 3 item limit on the free plan
 - reviews only after an accepted order
+- order emails: one per decision, to the right customer (against a small fake mail server)
 - security headers, CORS, rate limits and the Stripe webhook
 
 GitHub Actions runs the typecheck, build and tests on every push.
@@ -116,6 +118,8 @@ CLIENT_URL
 STRIPE_SECRET_KEY
 STRIPE_WEBHOOK_SECRET
 PREMIUM_PRICE_CENTS
+SMTP_USER                (optional, order emails)
+SMTP_PASS                (optional, gmail app password)
 ```
 
 ## How the challenge parts work

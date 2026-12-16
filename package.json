@@ -17,12 +17,14 @@
     "node": ">=20"
   },
   "dependencies": {
+    "@vercel/functions": "^4.0.1",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.6",
     "jose": "^6.3.1",
     "mongodb": "^7.10.0",
+    "nodemailer": "^10.6.7",
     "stripe": "^23.3.0",
     "zod": "^4.6.7"
   },
@@ -30,6 +32,7 @@
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",
+    "@types/nodemailer": "^8.0.2",
     "mongodb-memory-server-core": "^12.0.0",
     "tsx": "^4.23.16",
     "typescript": "5.9"

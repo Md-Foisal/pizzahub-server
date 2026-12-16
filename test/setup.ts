@@ -22,7 +22,7 @@ const close = (server: Server) =>
     server.closeAllConnections();
   });
 
-export async function startApi() {
+export async function startApi(env: Record<string, string> = {}) {
   const mongo = await MongoMemoryServer.create();
   const { publicKey, privateKey } = await generateKeyPair("EdDSA", { crv: "Ed25519" });
   const jwk = { ...(await exportJWK(publicKey)), kid: "test", alg: "EdDSA" };
@@ -42,6 +42,10 @@ export async function startApi() {
     CLIENT_URL: clientUrl,
     STRIPE_SECRET_KEY: "sk_test_fake",
     STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
+    // empty so a local .env can't send real mail, the email test passes its own
+    SMTP_USER: "",
+    SMTP_PASS: "",
+    ...env,
   });
   const { default: app } = await import("../src/app.js");
   const { closeDb } = await import("../src/lib/db.js");
