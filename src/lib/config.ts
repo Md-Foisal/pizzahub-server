@@ -38,3 +38,5 @@ export const CATEGORIES = [
 
 // the tablecloths a profile can have, the client draws them
 export const CLOTHS = ["tomato", "basil", "lemon", "kraft", "slate"] as const;
+// ready photos, the files live in the client
+export const COVER_PHOTOS = ["oven", "dough", "pizza", "terrace"] as const;

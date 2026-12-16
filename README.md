@@ -54,7 +54,7 @@ Added to make it more useful for real shop owners and their customers. All of th
 | Sales report | `GET /api/vendor/report?days=7\|30\|90` | revenue counts accepted orders only |
 | Coupons | `/api/vendor/coupons` (CRUD), `POST /api/coupons/check` | stored on the vendor's user doc, discount is worked out on the server again when the order is saved, a cancelled order gives the use back |
 | Order emails | `PATCH /api/vendor/orders/:id` | the customer gets an email when the shop accepts or rejects. Sent over SMTP (`nodemailer`), needs `SMTP_USER` and `SMTP_PASS`. A failed email never breaks the order |
-| Profile extras | `PATCH /api/users/me` | a cover (one of five tablecloths or an uploaded photo), a delivery address for customers, a short intro for vendors. Role and plan are ignored here |
+| Profile extras | `PATCH /api/users/me` | a cover (one of five tablecloths, one of four ready photos or an uploaded one), a delivery address for customers, a short intro for vendors. Role and plan are ignored here |
 | Sold out today | `PATCH /api/vendor/stock/:itemId` | sets `soldOutUntil` to the end of the day, ordering it gives 409 |
 | Restaurants | `GET /api/vendors`, `GET /api/vendors/:id` | public, no emails or private fields |
 

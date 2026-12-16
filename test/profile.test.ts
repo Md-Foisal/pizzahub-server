@@ -8,9 +8,9 @@ before(async () => {
 });
 after(() => api.stop());
 
-test("a cover is one of the tablecloths or a photo from our uploader", async () => {
+test("a cover is one of the tablecloths, a ready photo or a photo from our uploader", async () => {
   const customer = await api.as("customer");
-  for (const cover of ["basil", "https://i.ibb.co/abc/table.jpg", null]) {
+  for (const cover of ["basil", "oven", "https://i.ibb.co/abc/table.jpg", null]) {
     const res = await customer.patch("/api/users/me", { cover });
     assert.equal(res.status, 200);
     assert.equal(res.body.user.cover, cover);
