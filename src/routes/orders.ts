@@ -50,6 +50,7 @@ router.post("/", ...verifyCustomer, async (req, res, next) => {
       total,
       couponCode: coupon?.code ?? null,
       discountPercent: coupon?.percent ?? 0,
+      paymentMethod: data.paymentMethod,
       status: "pending" as const,
       statusHistory: [{ status: "pending" as const, at: now }],
       createdAt: now,

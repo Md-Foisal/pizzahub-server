@@ -27,6 +27,18 @@ describe("placing an order", () => {
     assert.equal(res.body.order.vendorId, vendor.id);
   });
 
+  test("keeps how the customer wants to pay", async () => {
+    const { customer, itemId } = await scene();
+    const cash = await customer.post("/api/orders", orderFor(itemId, { paymentMethod: "cash" }));
+    assert.equal(cash.body.order.paymentMethod, "cash");
+
+    // card when nothing is sent, anything else is refused
+    const card = await customer.post("/api/orders", orderFor(itemId, { deliveryDate: "2099-01-02" }));
+    assert.equal(card.body.order.paymentMethod, "card");
+    const wrong = await customer.post("/api/orders", orderFor(itemId, { deliveryDate: "2099-01-03", paymentMethod: "free" }));
+    assert.equal(wrong.status, 400);
+  });
+
   test("same item on the same date is a duplicate, another date is fine", async () => {
     const { customer, itemId } = await scene();
     assert.equal((await customer.post("/api/orders", orderFor(itemId))).status, 201);

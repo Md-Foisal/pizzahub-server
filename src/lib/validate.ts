@@ -26,6 +26,7 @@ export const orderSchema = z.object({
   deliveryAddress: z.string().trim().min(5, "Address is too short").max(200),
   message: z.string().trim().max(300, "Message is too long").optional().default(""),
   couponCode: z.string().trim().max(16, "Coupon code is too long").optional(),
+  paymentMethod: z.enum(["card", "cash"], { message: "Pick how you want to pay" }).default("card"),
 });
 
 const couponCode = z

@@ -37,7 +37,7 @@ Public routes (menu, shops, reviews) skip the JWT and role steps.
 - Vendors: create, edit, delete menu items, turn items on/off, accept or reject orders
 - Free plan limit (3 active items), Premium is unlimited and gets featured on the home page
 - Stripe Checkout subscription for Premium. Premium is turned on only from the verified webhook, not from the success redirect
-- Customers: place orders (no duplicate active order for the same item + date), cancel pending ones, order status history for the timeline
+- Customers: place orders (no duplicate active order for the same item + date), cancel pending ones, order status history for the timeline. They pay with a demo card or cash on delivery
 - Admin: stats for charts, search/filter users, block/unblock, approve/reject/deactivate/delete menu items, read only transactions
 - Security headers, and rate limits per IP (details below)
 - Proper status codes: 400 validation, 401 no/invalid token, 403 wrong role/blocked/not owner, 404, 409 conflicts, 429 too many requests
@@ -68,7 +68,7 @@ npm packages: `express`, `cors`, `dotenv`, `mongodb`, `jose`, `zod`, `stripe`, `
 | --- | --- |
 | `user` (Better Auth) | name, email, image, role, isBlocked, businessName, subscriptionPlan, subscriptionExpiresAt |
 | `menuItems` | vendorId, itemName, category, description, price, location, images, status, createdAt |
-| `orders` | itemId, vendorId, customerId, deliveryDate, deliveryAddress, message, status, statusHistory, createdAt |
+| `orders` | itemId, vendorId, customerId, deliveryDate, deliveryAddress, message, paymentMethod, status, statusHistory, createdAt |
 | `transactions` | vendorId, plan, amount, currency, stripeSessionId, stripeSubscriptionId, status, createdAt |
 
 ## Run locally

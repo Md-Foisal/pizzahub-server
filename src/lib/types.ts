@@ -81,6 +81,8 @@ export interface OrderDoc {
   total?: number;
   couponCode?: string | null;
   discountPercent?: number;
+  // orders from before cash on delivery don't have it
+  paymentMethod?: "card" | "cash";
   createdAt: Date;
 }
 
